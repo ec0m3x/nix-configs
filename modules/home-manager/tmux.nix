@@ -1,7 +1,5 @@
 {...}: {
   programs = {
-    tmate.enable = true;
-
     tmux = {
       enable = true;
 
