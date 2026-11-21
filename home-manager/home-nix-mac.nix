@@ -6,8 +6,10 @@
     ./home.nix
   ];
 
-  programs.zsh.shellAliases = {
-    deploy-homelab = "ssh -t hl01 'cd /home/ecomex/nix-configs && ./scripts/deploy-homelab.sh'";
-    cleanup-homelab = "ssh -t hl01 'cd /home/ecomex/nix-configs && ./scripts/cleanup-homelab.sh'";
-  };
+  # Homelab-Aliase deaktiviert, solange hl01 offline ist. Bei Rückkehr der
+  # Hosts einfach wieder einkommentieren.
+  # programs.zsh.shellAliases = {
+  #   deploy-homelab = "ssh -t hl01 'cd /home/ecomex/nix-configs && ./scripts/deploy-homelab.sh'";
+  #   cleanup-homelab = "ssh -t hl01 'cd /home/ecomex/nix-configs && ./scripts/cleanup-homelab.sh'";
+  # };
 }
