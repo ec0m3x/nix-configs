@@ -15,7 +15,7 @@
       };
 
       shellAliases = {
-        ls = "eza -gl --git --color=automatic";
+        ls = "eza -gl --git --color=auto";
         tree = "eza --tree";
         cat = "bat";
 
