@@ -71,6 +71,7 @@
     wakeonlan
     whisper-cpp
     xcodegen
+    yt-dlp
   ];
 
   # Zsh shell (matches the nix-ai setup).
@@ -88,25 +89,29 @@
   # Top-level formulae via `brew leaves`, casks via `brew list --cask`.
   # `cleanup = "uninstall"` entfernt alles, was hier nicht deklariert ist —
   # beim Hinzufügen/Entfernen also die Listen pflegen.
+  # Weiterhin manuell verwaltet: Orca, Claude Code, CuaDriver (aktualisiert
+  # `hermes update`), Proton Mail Bridge und Wolow. Sie werden nicht über
+  # Brew installiert.
+  # Hermes: Der Cask `hermes-desktop` ist nur der signierte Setup-Launcher in
+  # /Applications. Er übergibt an die eigentliche App, die `hermes update`
+  # selbst unter ~/.hermes/hermes-agent/apps/desktop/release/ baut (darauf
+  # zeigt das Dock). Nie `cleanup = "zap"` setzen: Der Zap des Casks löscht
+  # ~/Library/Application Support/Hermes.
   homebrew = {
     enable = true;
     brews = [
       "age"
       "ansible"
-      "kubernetes-cli"
+      "gitleaks"
+      "opentofu"
       "sops"
-      # syncthing bleibt via Brew, weil `brew services` den LaunchAgent
-      # verwaltet (`homebrew.mxcl.syncthing`). Nix-Pendant wäre ein eigener
-      # launchd-Job — auf Wunsch nachrüsten.
-      "syncthing"
     ];
     casks = [
       "codex"
-      "cyberduck"
       "discord"
       "dolphin"
       "google-chrome"
-      "headlamp"
+      "hermes-desktop"
       "microsoft-excel"
       "microsoft-powerpoint"
       "microsoft-teams"
@@ -115,8 +120,10 @@
       "nextcloud"
       "obs"
       "obsidian"
+      "openwork"
       "sonos"
       "spotify"
+      "syncthing-app"
       "tailscale-app"
       "telegram-desktop"
       "visual-studio-code"
@@ -124,21 +131,24 @@
       "whatsapp"
       "windows-app"
     ];
-    # Mac App Store Apps. `mas` muss in `brews` stehen (s.o.). Du musst im
-    # App Store eingeloggt sein, damit `mas install` klappt. Apps, die du
+    # Mac App Store Apps. nix-darwin stellt `mas` automatisch bereit. Du musst
+    # im App Store eingeloggt sein, damit `mas install` klappt. Apps, die du
     # hier entfernst, werden NICHT automatisch deinstalliert — Limitation
     # von `mas`/`brew bundle`. Manuelles Entfernen dann per
     # `mas uninstall <id>` oder über den App Store.
     masApps = {
       AusweisApp = 948660805;
       Bitwarden = 1352778147;
+      "Obsidian Web Clipper" = 6720708363;
       "Return Dislikes" = 6605923430;
       Xcode = 497799835;
     };
-    # Keep brew-managed apps when they are not declared here anymore.
+    # Nicht mehr deklarierte Brew-Pakete bei der Aktivierung deinstallieren.
     onActivation.cleanup = "uninstall";
-    # Avoid auto-updating brew on every activation (run `brew upgrade` manually).
-    onActivation.autoUpdate = false;
+    # Jeder `darwin-rebuild switch` aktualisiert Homebrew und alle Formeln/Casks
+    # mit (dauert länger, kann laufende Apps aktualisieren).
+    onActivation.autoUpdate = true;
+    onActivation.upgrade = true;
   };
 
   # macOS system defaults — gespiegelt vom aktuellen Live-Stand via
@@ -193,6 +203,8 @@
       ShowPathbar = false;
       ShowStatusBar = false;
       NewWindowTarget = "Home";
+      # Papierkorb-Inhalte nach 30 Tagen automatisch löschen.
+      FXRemoveOldTrashItems = true;
     };
     trackpad = {
       Clicking = true;
@@ -201,8 +213,10 @@
     };
   };
 
-  # Wöchentlicher Cleanup-Job: Homebrew-Cache leeren (als User) und alte
-  # Nix-Generationen löschen (als root via System-Daemon). Läuft sonntags 03:00.
+  # Automatisches Aufräumen, sonntags: 03:00 alte Nix-Generationen (als root
+  # via System-Daemon), 03:30 Caches (als User, siehe mac-cleanup unten).
+  # Schläft der Mac zur geplanten Zeit, holt launchd den Lauf beim Aufwachen
+  # nach. Ist er ausgeschaltet, fällt dieser Durchlauf aus.
   launchd.daemons.nix-gc = {
     script = ''
       exec /nix/var/nix/profiles/default/bin/nix-collect-garbage --delete-older-than 7d
@@ -221,9 +235,33 @@
     };
   };
 
-  launchd.user.agents.brew-cleanup = {
+  # Caches, die sich von selbst wieder aufbauen. Persönliche Daten und
+  # App-Caches laufender Apps (Spotify, Discord, VS Code) fasst der Job nicht an.
+  launchd.user.agents.mac-cleanup = {
+    # Kein `path = [...]`: Das ersetzt den PATH komplett, dann fehlen
+    # find, df, rm usw. Deshalb uv mit vollem Pfad.
     script = ''
-      exec /opt/homebrew/bin/brew cleanup --prune=all
+      echo "== $(date '+%Y-%m-%d %H:%M') mac-cleanup"
+
+      /opt/homebrew/bin/brew cleanup --prune=all
+      ${pkgs.uv}/bin/uv cache prune
+      # Entspricht `npm cache clean --force`, ohne vom npm aus Hermes abzuhängen.
+      rm -rf "$HOME/.npm/_cacache"
+
+      derived="$HOME/Library/Developer/Xcode/DerivedData"
+      if [ -d "$derived" ]; then
+        find "$derived" -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {} +
+      fi
+
+      for cache in pip node-gyp electron; do
+        dir="$HOME/Library/Caches/$cache"
+        [ -d "$dir" ] || continue
+        find "$dir" -mindepth 1 -type f -mtime +30 -delete
+        find "$dir" -mindepth 1 -type d -empty -delete
+      done
+
+      free_kb=$(df -k /System/Volumes/Data | awk 'NR==2{print $4}')
+      echo "frei danach: $((free_kb / 1048576)) GB"
     '';
     serviceConfig = {
       RunAtLoad = false;
@@ -234,8 +272,30 @@
           Minute = 30;
         }
       ];
-      StandardOutPath = "/tmp/brew-cleanup.log";
-      StandardErrorPath = "/tmp/brew-cleanup.log";
+      StandardOutPath = "/Users/ecomex/Library/Logs/mac-cleanup.log";
+      StandardErrorPath = "/Users/ecomex/Library/Logs/mac-cleanup.log";
+    };
+  };
+
+  # Tägliche Mitteilung, wenn weniger als 25 GB frei sind. Große Altlasten
+  # (Backups, VM-Images) werden bewusst nicht automatisch gelöscht.
+  launchd.user.agents.disk-space-warning = {
+    script = ''
+      threshold_gb=25
+      free_kb=$(df -k /System/Volumes/Data | awk 'NR==2{print $4}')
+      free_gb=$((free_kb / 1048576))
+      if [ "$free_gb" -lt "$threshold_gb" ]; then
+        /usr/bin/osascript -e "display notification \"Nur noch $free_gb GB frei. Zeit zum Aufräumen.\" with title \"Speicherplatz knapp\""
+      fi
+    '';
+    serviceConfig = {
+      RunAtLoad = true;
+      StartCalendarInterval = [
+        {
+          Hour = 12;
+          Minute = 0;
+        }
+      ];
     };
   };
 
