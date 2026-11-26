@@ -466,9 +466,12 @@ Overlays are applied via `home-manager.useGlobalPkgs = true`, so both NixOS and 
 
 | Input | Channel | Purpose |
 |---|---|---|
-| nixpkgs | nixos-26.05 | Main package set |
+| nixpkgs | nixos-26.05 | NixOS package set |
 | nixpkgs-unstable | nixos-unstable | Unstable packages overlay |
-| home-manager | release-26.05 | User environment management |
+| nixpkgs-darwin | nixpkgs-unstable | macOS package set |
+| nix-darwin | master | macOS system configuration |
+| home-manager | release-26.05 | NixOS user environment |
+| home-manager-darwin | master | macOS user environment |
 | niri-flake | — | Niri Wayland compositor |
 | noctalia-shell | — | Wayland desktop shell |
 | zen-browser | — | Zen Browser |

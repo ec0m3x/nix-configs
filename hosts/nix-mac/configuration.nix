@@ -13,11 +13,12 @@
   # ];
 
   nixpkgs = {
-    # 'additions' overlay is Linux-only (wolow-companion), so we only apply
-    # modifications and unstable-packages here.
+    # 'additions' is Linux-only (wolow-companion).
+    # Shared Home Manager modules can use pkgs.unstable on the Mac too.
+    # The Mac already uses unstable as its main package set.
     overlays = [
       inputs.self.overlays.modifications
-      inputs.self.overlays.unstable-packages
+      (_final: prev: {unstable = prev;})
     ];
     config = {
       allowUnfree = true;
@@ -55,6 +56,7 @@
   # System-wide packages available in the global profile.
   # Früher über Homebrew formulae bezogen — jetzt via Nix gepinnt.
   environment.systemPackages = with pkgs; [
+    claude-code
     git
     curl
     wget
@@ -89,7 +91,7 @@
   # Top-level formulae via `brew leaves`, casks via `brew list --cask`.
   # `cleanup = "uninstall"` entfernt alles, was hier nicht deklariert ist —
   # beim Hinzufügen/Entfernen also die Listen pflegen.
-  # Weiterhin manuell verwaltet: Orca, Claude Code, CuaDriver (aktualisiert
+  # Weiterhin manuell verwaltet: Orca, CuaDriver (aktualisiert
   # `hermes update`), Proton Mail Bridge und Wolow. Sie werden nicht über
   # Brew installiert.
   # Hermes: Der Cask `hermes-desktop` ist nur der signierte Setup-Launcher in
@@ -107,7 +109,6 @@
       "sops"
     ];
     casks = [
-      "codex"
       "discord"
       "dolphin"
       "google-chrome"
@@ -121,6 +122,7 @@
       "obs"
       "obsidian"
       "openwork"
+      "signal"
       "sonos"
       "spotify"
       "syncthing-app"
@@ -179,15 +181,21 @@
       launchanim = true;
       wvous-br-corner = 14; # 14 = Quick Note
       persistent-apps = [
+        "/System/Applications/Apps.app" # App-Übersicht (Launchpad-Nachfolger seit macOS 26)
         "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"
         "/System/Applications/Mail.app"
-        "/Applications/Warp.app"
+        "/Applications/Orca.app"
+        "/System/Applications/Reminders.app"
         "/Applications/Visual Studio Code.app"
+        "/Applications/Discord.app"
+        "/Applications/Spotify.app"
         "/System/Applications/Calendar.app"
+        "/Applications/Sonos.app"
+        "/System/Applications/Maps.app"
         "/Applications/Telegram Desktop.app"
-        "/Applications/Obsidian.app"
-        "/Applications/Moonlight.app"
         "/Users/ecomex/.hermes/hermes-agent/apps/desktop/release/mac-arm64/Hermes.app"
+        "/Applications/Dolphin.app"
+        "/Applications/Obsidian.app"
         "/Applications/WhatsApp.app"
       ];
       persistent-others = [

@@ -28,9 +28,12 @@
     # ComfyUI - AI image generation (Nix flake with CUDA support)
     comfyui-nix.url = "github:utensils/comfyui-nix";
 
-    # nix-darwin - macOS system configuration (für das MacBook)
-    nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
-    nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
+    # Unstable-Paketbasis und Module für das MacBook.
+    nixpkgs-darwin.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+    nix-darwin.url = "github:nix-darwin/nix-darwin/master";
+    nix-darwin.inputs.nixpkgs.follows = "nixpkgs-darwin";
+    home-manager-darwin.url = "github:nix-community/home-manager/master";
+    home-manager-darwin.inputs.nixpkgs.follows = "nixpkgs-darwin";
 
     # disko - deklarative Disk-Layouts (Homelab-Hosts, nixos-anywhere)
     disko.url = "github:nix-community/disko";
@@ -45,6 +48,7 @@
     self,
     nixpkgs,
     home-manager,
+    home-manager-darwin,
     niri,
     noctalia,
     zen-browser,
@@ -139,7 +143,7 @@
       specialArgs = {inherit inputs;};
       modules = [
         ./hosts/nix-mac/configuration.nix
-        home-manager.darwinModules.home-manager
+        home-manager-darwin.darwinModules.home-manager
         {
           home-manager.useGlobalPkgs = true;
           home-manager.useUserPackages = true;
