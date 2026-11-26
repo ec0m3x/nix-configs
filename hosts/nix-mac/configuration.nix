@@ -101,6 +101,9 @@
   # ~/Library/Application Support/Hermes.
   homebrew = {
     enable = true;
+    # `brew shellenv` in /etc/zshrc. Früher stand das in einer handgeschriebenen
+    # ~/.zprofile, die Home Manager inzwischen selbst verwaltet.
+    enableZshIntegration = true;
     brews = [
       "age"
       "ansible"
