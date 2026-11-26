@@ -188,24 +188,7 @@
       show-process-indicators = true;
       launchanim = true;
       wvous-br-corner = 14; # 14 = Quick Note
-      persistent-apps = [
-        "/System/Applications/Apps.app" # App-Übersicht (Launchpad-Nachfolger seit macOS 26)
-        "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"
-        "/System/Applications/Mail.app"
-        "/Applications/Orca.app"
-        "/System/Applications/Reminders.app"
-        "/Applications/Visual Studio Code.app"
-        "/Applications/Discord.app"
-        "/Applications/Spotify.app"
-        "/System/Applications/Calendar.app"
-        "/Applications/Sonos.app"
-        "/System/Applications/Maps.app"
-        "/Applications/Telegram Desktop.app"
-        "/Users/ecomex/.hermes/hermes-agent/apps/desktop/release/mac-arm64/Hermes.app"
-        "/Applications/Dolphin.app"
-        "/Applications/Obsidian.app"
-        "/Applications/WhatsApp.app"
-      ];
+      # Die Apps im Dock werden bewusst von Hand gepflegt (kein persistent-apps).
       persistent-others = [
         "/Users/ecomex/Downloads"
       ];
