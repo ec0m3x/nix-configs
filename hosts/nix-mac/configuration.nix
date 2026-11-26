@@ -69,6 +69,9 @@
     iperf3
     openjdk
     php
+    # Game-Streaming-Host für Moonlight. Absichtlich ohne launchd-Agent:
+    # Sunshine läuft nur, wenn es von Hand mit `sunshine` gestartet wird.
+    sunshine
     uv
     wakeonlan
     whisper-cpp
@@ -112,6 +115,8 @@
       "sops"
     ];
     casks = [
+      # Virtuelles Audiogerät, über das Sunshine den Systemton streamt.
+      "blackhole-2ch"
       "discord"
       "dolphin"
       "google-chrome"
